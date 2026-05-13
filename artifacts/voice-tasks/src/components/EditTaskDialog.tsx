@@ -1,0 +1,282 @@
+import React, { useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useUpdateTask,
+  useListSubjects,
+  useListContacts,
+  getGetTaskQueryKey,
+  getListTasksQueryKey,
+  getGetOverviewSummaryQueryKey,
+  type TaskDetail,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+
+const priorities = ["low", "normal", "high"] as const;
+
+const formSchema = z.object({
+  title: z.string().min(1, "O título é obrigatório"),
+  notes: z.string().optional(),
+  subjectId: z.coerce.number().min(1, "O assunto é obrigatório"),
+  priority: z.enum(priorities),
+  dueAt: z.string().optional(),
+  contactIds: z.array(z.number()).optional(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  task: TaskDetail;
+}
+
+export function EditTaskDialog({ open, onOpenChange, task }: Props) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const updateTask = useUpdateTask();
+  const { data: subjects } = useListSubjects();
+  const { data: contacts } = useListContacts();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: task.title,
+      notes: task.notes ?? "",
+      subjectId: task.subject.id,
+      priority: (task.priority ?? "normal") as (typeof priorities)[number],
+      dueAt: task.dueAt
+        ? new Date(task.dueAt).toISOString().slice(0, 10)
+        : "",
+      contactIds: task.contacts?.map((c) => c.id) ?? [],
+    },
+  });
+
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        title: task.title,
+        notes: task.notes ?? "",
+        subjectId: task.subject.id,
+        priority: (task.priority ?? "normal") as (typeof priorities)[number],
+        dueAt: task.dueAt
+          ? new Date(task.dueAt).toISOString().slice(0, 10)
+          : "",
+        contactIds: task.contacts?.map((c) => c.id) ?? [],
+      });
+    }
+  }, [open, task, form]);
+
+  const onSubmit = async (values: FormValues) => {
+    try {
+      await updateTask.mutateAsync({
+        id: task.id,
+        data: {
+          title: values.title,
+          notes: values.notes ?? "",
+          subjectId: values.subjectId,
+          priority: values.priority,
+          dueAt: values.dueAt
+            ? new Date(values.dueAt).toISOString()
+            : null,
+          contactIds: values.contactIds ?? [],
+        },
+      });
+      toast({ title: "Tarefa atualizada" });
+      queryClient.invalidateQueries({
+        queryKey: getGetTaskQueryKey(task.id),
+      });
+      queryClient.invalidateQueries({ queryKey: getListTasksQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getGetOverviewSummaryQueryKey(),
+      });
+      onOpenChange(false);
+    } catch {
+      toast({ title: "Erro ao atualizar", variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Editar tarefa</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Título</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Anotações</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={4} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="subjectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Assunto</FormLabel>
+                  <Select
+                    onValueChange={(v) => field.onChange(Number(v))}
+                    value={field.value ? String(field.value) : ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione um assunto" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {subjects?.map((s) => (
+                        <SelectItem key={s.id} value={String(s.id)}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Prioridade</FormLabel>
+                    <Select
+                      onValueChange={(v) =>
+                        field.onChange(v as (typeof priorities)[number])
+                      }
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Prioridade" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="low">Baixa</SelectItem>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="high">Alta</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="dueAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vencimento</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            {contacts && contacts.length > 0 && (
+              <div className="space-y-2">
+                <FormLabel>Pessoas envolvidas</FormLabel>
+                <Controller
+                  control={form.control}
+                  name="contactIds"
+                  render={({ field }) => {
+                    const selected = new Set(field.value ?? []);
+                    return (
+                      <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto rounded border p-2">
+                        {contacts.map((c) => {
+                          const checked = selected.has(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className="flex items-center gap-2 text-sm cursor-pointer"
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(v) => {
+                                  const next = new Set(selected);
+                                  if (v) next.add(c.id);
+                                  else next.delete(c.id);
+                                  field.onChange(Array.from(next));
+                                }}
+                              />
+                              <span>{c.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    );
+                  }}
+                />
+              </div>
+            )}
+            <div className="flex justify-end pt-2 gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={updateTask.isPending}>
+                {updateTask.isPending ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

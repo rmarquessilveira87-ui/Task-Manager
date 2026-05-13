@@ -21,8 +21,10 @@ import {
   Trash2,
   Mail,
   MessageCircle,
+  Pencil,
 } from "lucide-react";
 import { CompleteTaskDialog } from "@/components/CompleteTaskDialog";
+import { EditTaskDialog } from "@/components/EditTaskDialog";
 import {
   SendMessageDialog,
   type SendChannel,
@@ -43,6 +45,7 @@ export function TarefaDetail() {
   const deleteTask = useDeleteTask();
 
   const [showComplete, setShowComplete] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
   const [sendChannel, setSendChannel] = useState<SendChannel | null>(null);
   const [sendContact, setSendContact] = useState<SendDialogContact | null>(
     null,
@@ -148,6 +151,13 @@ export function TarefaDetail() {
         </div>
 
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setShowEdit(true)}
+            className="gap-2"
+          >
+            <Pencil className="w-4 h-4" /> Editar
+          </Button>
           {task.status === "open" ? (
             <Button onClick={() => setShowComplete(true)} className="gap-2">
               <Check className="w-4 h-4" /> Concluir por áudio
@@ -320,6 +330,11 @@ export function TarefaDetail() {
         open={showComplete}
         onOpenChange={setShowComplete}
         taskId={id}
+      />
+      <EditTaskDialog
+        open={showEdit}
+        onOpenChange={setShowEdit}
+        task={task}
       />
       <SendMessageDialog
         open={sendChannel !== null}

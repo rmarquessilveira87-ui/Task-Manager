@@ -18,6 +18,8 @@ import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { CreateTaskDialog } from "@/components/CreateTaskDialog";
 import { useAudioCapture } from "@/hooks/use-audio-upload";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -87,6 +89,20 @@ export function Home() {
         {audio.isProcessing && (
           <p className="text-sm text-muted-foreground">Transcrevendo...</p>
         )}
+        <div className="pt-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => {
+              setTranscribedText("");
+              setAudioObjectPath(null);
+              setAudioUrl(null);
+              setShowCreateDialog(true);
+            }}
+          >
+            <Pencil className="w-4 h-4" /> Criar por escrito
+          </Button>
+        </div>
       </section>
 
       {summary && (
