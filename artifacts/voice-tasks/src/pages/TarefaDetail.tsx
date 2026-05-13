@@ -169,7 +169,7 @@ export function TarefaDetail() {
               disabled={reopenTask.isPending}
               className="gap-2"
             >
-              <RotateCcw className="w-4 h-4" /> Reabrir
+              <RotateCcw className="w-4 h-4" /> Reabrir tarefa
             </Button>
           )}
           <Button
@@ -204,12 +204,13 @@ export function TarefaDetail() {
         </Card>
       )}
 
-      {task.status === "completed" &&
-        (task.completionNote || task.completionAudioUrl) && (
+      {(task.completionNote || task.completionAudioUrl) && (
           <Card className="bg-secondary/30 border-secondary">
             <CardContent className="p-4 space-y-2">
               <p className="text-sm font-medium text-primary">
-                Nota de conclusão
+                {task.status === "completed"
+                  ? "Nota de conclusão"
+                  : "Histórico de conclusão anterior"}
               </p>
               {task.completionNote && (
                 <p className="whitespace-pre-wrap text-foreground/90">
