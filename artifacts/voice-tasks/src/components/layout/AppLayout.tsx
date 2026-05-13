@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Mic, CheckCircle, FolderHeart, Users, Menu } from "lucide-react";
+import { CheckCircle, FolderHeart, Users, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
@@ -28,8 +28,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const NavLinks = () => (
     <div className="flex flex-col gap-2 p-4">
-      <NavItem href="/" icon={Mic} label="Painel" onClick={() => setOpen(false)} />
-      <NavItem href="/tarefas" icon={CheckCircle} label="Tarefas" onClick={() => setOpen(false)} />
+      <NavItem href="/" icon={CheckCircle} label="Tarefas" onClick={() => setOpen(false)} />
       <NavItem href="/assuntos" icon={FolderHeart} label="Assuntos" onClick={() => setOpen(false)} />
       <NavItem href="/contatos" icon={Users} label="Pessoas" onClick={() => setOpen(false)} />
     </div>
