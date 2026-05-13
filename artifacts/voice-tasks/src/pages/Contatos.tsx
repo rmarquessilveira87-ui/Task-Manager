@@ -2,13 +2,16 @@ import React, { useState } from "react";
 import {
   useListContacts,
   useCreateContact,
+  useDeleteContact,
   getListContactsQueryKey,
   getGetOverviewSummaryQueryKey,
+  type Contact,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { EditContactDialog } from "@/components/EditContactDialog";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +33,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Mail, MessageCircle } from "lucide-react";
+import { Plus, Mail, MessageCircle, Pencil, Trash2 } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -45,9 +48,29 @@ type FormValues = z.infer<typeof formSchema>;
 export function Contatos() {
   const { data: contacts, isLoading } = useListContacts();
   const createContact = useCreateContact();
+  const deleteContact = useDeleteContact();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Contact | null>(null);
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getListContactsQueryKey() });
+    queryClient.invalidateQueries({
+      queryKey: getGetOverviewSummaryQueryKey(),
+    });
+  };
+
+  const handleDelete = async (id: number, name: string) => {
+    if (!confirm(`Excluir "${name}"? Essa ação não pode ser desfeita.`)) return;
+    try {
+      await deleteContact.mutateAsync({ id });
+      invalidate();
+      toast({ title: "Pessoa excluída" });
+    } catch {
+      toast({ title: "Erro ao excluir", variant: "destructive" });
+    }
+  };
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -200,9 +223,15 @@ export function Contatos() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {contacts?.map((contact) => (
-            <Link key={contact.id} href={`/contatos/${contact.id}`}>
-              <Card className="hover:border-primary cursor-pointer transition-colors h-full">
-                <CardContent className="p-5 flex items-start gap-4 h-full">
+            <Card
+              key={contact.id}
+              className="group hover:border-primary transition-colors h-full"
+            >
+              <CardContent className="p-5 flex items-start gap-4 h-full">
+                <Link
+                  href={`/contatos/${contact.id}`}
+                  className="flex items-start gap-4 flex-1 min-w-0 cursor-pointer"
+                >
                   {contact.avatarUrl ? (
                     <img
                       src={contact.avatarUrl}
@@ -238,11 +267,42 @@ export function Contatos() {
                       )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            </Link>
+                </Link>
+                <div className="flex flex-col gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setEditing(contact)}
+                    className="text-muted-foreground hover:text-primary"
+                    aria-label="Editar"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(contact.id, contact.name)}
+                    disabled={deleteContact.isPending}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Excluir"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
+      )}
+
+      {editing && (
+        <EditContactDialog
+          open={!!editing}
+          onOpenChange={(o) => {
+            if (!o) setEditing(null);
+          }}
+          contact={editing}
+        />
       )}
     </div>
   );

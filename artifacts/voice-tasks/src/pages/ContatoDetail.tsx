@@ -1,9 +1,13 @@
 import React, { useState } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import {
   useGetContact,
+  useDeleteContact,
   getGetContactQueryKey,
+  getListContactsQueryKey,
+  getGetOverviewSummaryQueryKey,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,12 +16,16 @@ import {
   MessageCircle,
   CheckCircle2,
   Circle,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import {
   SendMessageDialog,
   type SendChannel,
   type SendDialogContact,
 } from "@/components/SendMessageDialog";
+import { EditContactDialog } from "@/components/EditContactDialog";
+import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 export function ContatoDetail() {
@@ -28,9 +36,34 @@ export function ContatoDetail() {
   });
 
   const [sendChannel, setSendChannel] = useState<SendChannel | null>(null);
+  const [showEdit, setShowEdit] = useState(false);
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const deleteContact = useDeleteContact();
 
   if (isLoading) return <p className="animate-pulse">Carregando...</p>;
   if (!contact) return <p>Contato não encontrado.</p>;
+
+  const handleDelete = async () => {
+    if (
+      !confirm(
+        `Excluir "${contact.name}"? Essa ação não pode ser desfeita.`,
+      )
+    )
+      return;
+    try {
+      await deleteContact.mutateAsync({ id });
+      queryClient.invalidateQueries({ queryKey: getListContactsQueryKey() });
+      queryClient.invalidateQueries({
+        queryKey: getGetOverviewSummaryQueryKey(),
+      });
+      toast({ title: "Pessoa excluída" });
+      setLocation("/contatos");
+    } catch {
+      toast({ title: "Erro ao excluir", variant: "destructive" });
+    }
+  };
 
   const sendContact: SendDialogContact = {
     id: contact.id,
@@ -79,7 +112,7 @@ export function ContatoDetail() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {contact.email && (
             <Button
               variant="secondary"
@@ -98,6 +131,22 @@ export function ContatoDetail() {
               <MessageCircle className="w-4 h-4" /> WhatsApp
             </Button>
           )}
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => setShowEdit(true)}
+          >
+            <Pencil className="w-4 h-4" /> Editar
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon"
+            onClick={handleDelete}
+            disabled={deleteContact.isPending}
+            aria-label="Excluir"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
         </div>
       </div>
 
@@ -208,6 +257,12 @@ export function ContatoDetail() {
         contact={sendContact}
         defaultSubject={`Olá, ${contact.name}`}
         defaultBody={`Olá ${contact.name},\n\n`}
+      />
+
+      <EditContactDialog
+        open={showEdit}
+        onOpenChange={setShowEdit}
+        contact={contact}
       />
     </div>
   );
