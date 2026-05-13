@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "u8LXcdwYAQ-E4r92VqDFW"
+uri = "file://artifacts/voice-tasks/README.md"
+type = "text"
+title = "Tarefas por Voz — README"
