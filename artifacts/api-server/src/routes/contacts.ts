@@ -6,7 +6,6 @@ import {
   taskContactsTable,
   tasksTable,
   messagesTable,
-  subjectsTable,
 } from "@workspace/db";
 import {
   CreateContactBody,
@@ -108,7 +107,6 @@ router.get("/contacts/:id", async (req, res): Promise<void> => {
     contact: messageContact,
   }));
 
-  void subjectsTable;
   res.json({
     ...contact,
     tasks: tasks.filter(Boolean),

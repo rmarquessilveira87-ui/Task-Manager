@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, or, inArray, desc, ilike, sql } from "drizzle-orm";
+import { eq, and, or, inArray, desc, ilike } from "drizzle-orm";
 import {
   db,
   tasksTable,
@@ -18,7 +18,7 @@ import {
   ReopenTaskParams,
   ListTasksQueryParams,
 } from "@workspace/api-zod";
-import { buildTasks, loadTaskDetail, loadTaskById } from "../lib/taskLoader";
+import { buildTasks, loadTaskDetail } from "../lib/taskLoader";
 
 const router: IRouter = Router();
 
@@ -255,9 +255,5 @@ router.post("/tasks/:id/reopen", async (req, res): Promise<void> => {
   const detail = await loadTaskDetail(updated.id);
   res.json(detail);
 });
-
-void inArray;
-void sql;
-void loadTaskById;
 
 export default router;

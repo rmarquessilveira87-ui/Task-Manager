@@ -1,38 +1,80 @@
-import React from "react";
-import { useForm } from "react-hook-form";
+import React, { useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCreateTask, useListSubjects, useListContacts, getListTasksQueryKey, getGetOverviewSummaryQueryKey, getGetRecentActivityQueryKey, getGetUpcomingTasksQueryKey } from "@workspace/api-client-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useCreateTask,
+  useListSubjects,
+  useListContacts,
+  getListTasksQueryKey,
+  getGetOverviewSummaryQueryKey,
+  getGetRecentActivityQueryKey,
+  getGetUpcomingTasksQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
+
+const priorities = ["low", "normal", "high"] as const;
 
 const formSchema = z.object({
   title: z.string().min(1, "O título é obrigatório"),
   notes: z.string().optional(),
   subjectId: z.coerce.number().min(1, "O assunto é obrigatório"),
-  priority: z.enum(["low", "normal", "high"]).optional(),
+  priority: z.enum(priorities),
   dueAt: z.string().optional(),
+  contactIds: z.array(z.number()).optional(),
 });
+
+type FormValues = z.infer<typeof formSchema>;
 
 interface CreateTaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialText: string;
+  audioObjectPath?: string | null;
+  audioUrl?: string | null;
 }
 
-export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTaskDialogProps) {
+export function CreateTaskDialog({
+  open,
+  onOpenChange,
+  initialText,
+  audioObjectPath,
+  audioUrl,
+}: CreateTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createTask = useCreateTask();
   const { data: subjects } = useListSubjects();
+  const { data: contacts } = useListContacts();
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
@@ -40,46 +82,76 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
       subjectId: 0,
       priority: "normal",
       dueAt: "",
+      contactIds: [],
     },
   });
 
-  React.useEffect(() => {
-    if (open && initialText) {
-      form.setValue("title", initialText);
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        title: initialText ?? "",
+        notes: "",
+        subjectId: 0,
+        priority: "normal",
+        dueAt: "",
+        contactIds: [],
+      });
     }
   }, [open, initialText, form]);
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     try {
       await createTask.mutateAsync({
         data: {
           title: values.title,
           notes: values.notes || undefined,
           subjectId: values.subjectId,
-          priority: values.priority as any,
-          dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : undefined,
-        }
+          priority: values.priority,
+          dueAt: values.dueAt
+            ? new Date(values.dueAt).toISOString()
+            : undefined,
+          contactIds: values.contactIds?.length ? values.contactIds : undefined,
+          audioObjectPath: audioObjectPath ?? undefined,
+        },
       });
-      
-      toast({ title: "Tarefa criada com sucesso" });
+
+      toast({ title: "Tarefa criada" });
       queryClient.invalidateQueries({ queryKey: getListTasksQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getGetOverviewSummaryQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getGetUpcomingTasksQueryKey() });
-      
+      queryClient.invalidateQueries({
+        queryKey: getGetOverviewSummaryQueryKey(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getGetRecentActivityQueryKey(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getGetUpcomingTasksQueryKey(),
+      });
+
       onOpenChange(false);
       form.reset();
-    } catch (err) {
+    } catch {
       toast({ title: "Erro ao criar tarefa", variant: "destructive" });
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Nova Tarefa</DialogTitle>
+          <DialogTitle>Nova tarefa</DialogTitle>
+          {audioUrl && (
+            <DialogDescription>
+              Áudio gravado anexado. Você pode revisar a transcrição abaixo.
+            </DialogDescription>
+          )}
         </DialogHeader>
+        {audioUrl && (
+          <audio
+            controls
+            src={audioUrl}
+            className="w-full rounded border bg-muted/40"
+          />
+        )}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -102,7 +174,7 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
                 <FormItem>
                   <FormLabel>Anotações</FormLabel>
                   <FormControl>
-                    <Textarea {...field} />
+                    <Textarea {...field} rows={3} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -114,15 +186,20 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Assunto</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ? String(field.value) : ""}>
+                  <Select
+                    onValueChange={(v) => field.onChange(Number(v))}
+                    value={field.value ? String(field.value) : ""}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione um assunto" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {subjects?.map(s => (
-                        <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+                      {subjects?.map((s) => (
+                        <SelectItem key={s.id} value={String(s.id)}>
+                          {s.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -137,7 +214,12 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Prioridade</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select
+                      onValueChange={(v) =>
+                        field.onChange(v as (typeof priorities)[number])
+                      }
+                      value={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Prioridade" />
@@ -158,7 +240,7 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
                 name="dueAt"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Data de Vencimento</FormLabel>
+                    <FormLabel>Vencimento</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -167,9 +249,52 @@ export function CreateTaskDialog({ open, onOpenChange, initialText }: CreateTask
                 )}
               />
             </div>
-            <div className="flex justify-end pt-4">
+            {contacts && contacts.length > 0 && (
+              <div className="space-y-2">
+                <FormLabel>Pessoas envolvidas</FormLabel>
+                <Controller
+                  control={form.control}
+                  name="contactIds"
+                  render={({ field }) => {
+                    const selected = new Set(field.value ?? []);
+                    return (
+                      <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto rounded border p-2">
+                        {contacts.map((c) => {
+                          const checked = selected.has(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className="flex items-center gap-2 text-sm cursor-pointer"
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(v) => {
+                                  const next = new Set(selected);
+                                  if (v) next.add(c.id);
+                                  else next.delete(c.id);
+                                  field.onChange(Array.from(next));
+                                }}
+                              />
+                              <span>{c.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    );
+                  }}
+                />
+              </div>
+            )}
+            <div className="flex justify-end pt-2 gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
               <Button type="submit" disabled={createTask.isPending}>
-                {createTask.isPending ? "Criando..." : "Criar Tarefa"}
+                {createTask.isPending ? "Criando..." : "Criar tarefa"}
               </Button>
             </div>
           </form>
