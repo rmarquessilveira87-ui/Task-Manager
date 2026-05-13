@@ -50,9 +50,17 @@ export function ContatoDetail() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b">
         <div className="flex items-center gap-6">
-          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-serif font-bold">
-            {contact.name.charAt(0).toUpperCase()}
-          </div>
+          {contact.avatarUrl ? (
+            <img
+              src={contact.avatarUrl}
+              alt={contact.name}
+              className="w-20 h-20 rounded-full object-cover bg-muted"
+            />
+          ) : (
+            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-serif font-bold">
+              {contact.name.charAt(0).toUpperCase()}
+            </div>
+          )}
           <div>
             <h1 className="text-3xl font-serif font-bold text-foreground">
               {contact.name}
@@ -92,6 +100,19 @@ export function ContatoDetail() {
           )}
         </div>
       </div>
+
+      {contact.notes && (
+        <Card className="bg-card/50 shadow-none">
+          <CardContent className="p-4">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+              Observações
+            </p>
+            <p className="whitespace-pre-wrap text-foreground/90">
+              {contact.notes}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid md:grid-cols-2 gap-8">
         <div className="space-y-4">
