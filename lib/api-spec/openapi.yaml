@@ -10,13 +10,24 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: subjects
+    description: Assuntos (categorias para organizar tarefas)
+  - name: contacts
+    description: Pessoas e seus contatos (email, WhatsApp)
+  - name: tasks
+    description: Tarefas
+  - name: audio
+    description: Upload e transcrição de áudio
+  - name: messaging
+    description: Envio de email e WhatsApp
+  - name: overview
+    description: Visão geral / dashboard
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,431 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: Lista todos os assuntos
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectInput"
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+  /subjects/{id}:
+    patch:
+      operationId: updateSubject
+      tags: [subjects]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+    delete:
+      operationId: deleteSubject
+      tags: [subjects]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deletado
+
+  /contacts:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contact"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInput"
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactDetail"
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deletado
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [open, completed, all]
+        - in: query
+          name: subjectId
+          schema: { type: integer }
+        - in: query
+          name: contactId
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deletado
+  /tasks/{id}/complete:
+    post:
+      operationId: completeTask
+      tags: [tasks]
+      summary: Marca a tarefa como concluída, opcionalmente com uma nota de conclusão
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCompleteInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+  /tasks/{id}/reopen:
+    post:
+      operationId: reopenTask
+      tags: [tasks]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+
+  /audio/transcribe:
+    post:
+      operationId: transcribeAudio
+      tags: [audio]
+      summary: Recebe um áudio e devolve a transcrição em português
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscribeAudioInput"
+      responses:
+        "200":
+          description: Transcrição
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transcription"
+  /audio/upload-url:
+    post:
+      operationId: requestAudioUploadUrl
+      tags: [audio]
+      summary: Gera URL pré-assinada para upload de áudio direto ao Object Storage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AudioUploadRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioUploadUrl"
+
+  /messaging/send-email:
+    post:
+      operationId: sendEmail
+      tags: [messaging]
+      summary: Envia um email para um contato a partir do app
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailSendInput"
+      responses:
+        "200":
+          description: Enviado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageLog"
+  /messaging/send-whatsapp:
+    post:
+      operationId: sendWhatsapp
+      tags: [messaging]
+      summary: Envia uma mensagem de WhatsApp via Twilio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappSendInput"
+      responses:
+        "200":
+          description: Enviado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageLog"
+  /messaging/logs:
+    get:
+      operationId: listMessageLogs
+      tags: [messaging]
+      parameters:
+        - in: query
+          name: contactId
+          schema: { type: integer }
+        - in: query
+          name: taskId
+          schema: { type: integer }
+        - in: query
+          name: limit
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageLog"
+  /messaging/status:
+    get:
+      operationId: getMessagingStatus
+      tags: [messaging]
+      summary: Indica se Email e WhatsApp estão configurados
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagingStatus"
+
+  /overview/summary:
+    get:
+      operationId: getOverviewSummary
+      tags: [overview]
+      summary: Painel inicial — totais por status, por assunto, etc
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewSummary"
+  /overview/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [overview]
+      summary: Atividade recente (criações, conclusões, envios)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEntry"
+  /overview/upcoming:
+    get:
+      operationId: getUpcomingTasks
+      tags: [overview]
+      summary: Próximas tarefas em aberto (mais recentes primeiro)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +470,282 @@ components:
       required:
         - status
 
+    Subject:
+      type: object
+      required: [id, name, color, taskCount, openTaskCount, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+        taskCount: { type: integer }
+        openTaskCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    SubjectInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: string }
+    SubjectUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: string }
+
+    Contact:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: ["string", "null"] }
+        whatsapp: { type: ["string", "null"] }
+        role: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        taskCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    ContactDetail:
+      type: object
+      required: [id, name, createdAt, tasks, recentMessages]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: ["string", "null"] }
+        whatsapp: { type: ["string", "null"] }
+        role: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        recentMessages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageLog"
+    ContactInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string }
+        whatsapp: { type: string }
+        role: { type: string }
+        avatarUrl: { type: string }
+        notes: { type: string }
+    ContactUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: ["string", "null"] }
+        whatsapp: { type: ["string", "null"] }
+        role: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+
+    Task:
+      type: object
+      required: [id, title, status, subject, contacts, hasAudio, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        notes: { type: ["string", "null"] }
+        status:
+          type: string
+          enum: [open, completed]
+        priority:
+          type: string
+          enum: [low, normal, high]
+        dueAt: { type: ["string", "null"], format: date-time }
+        completedAt: { type: ["string", "null"], format: date-time }
+        subject:
+          $ref: "#/components/schemas/SubjectRef"
+        contacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContactRef"
+        hasAudio: { type: boolean }
+        audioUrl: { type: ["string", "null"] }
+        completionNote: { type: ["string", "null"] }
+        completionAudioUrl: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    TaskDetail:
+      allOf:
+        - $ref: "#/components/schemas/Task"
+        - type: object
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: "#/components/schemas/MessageLog"
+    SubjectRef:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+    ContactRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: ["string", "null"] }
+        whatsapp: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+    TaskInput:
+      type: object
+      required: [title, subjectId]
+      properties:
+        title: { type: string, minLength: 1 }
+        notes: { type: string }
+        subjectId: { type: integer }
+        contactIds:
+          type: array
+          items: { type: integer }
+        priority:
+          type: string
+          enum: [low, normal, high]
+        dueAt: { type: string, format: date-time }
+        audioObjectPath: { type: string }
+    TaskUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1 }
+        notes: { type: ["string", "null"] }
+        subjectId: { type: integer }
+        contactIds:
+          type: array
+          items: { type: integer }
+        priority:
+          type: string
+          enum: [low, normal, high]
+        dueAt: { type: ["string", "null"], format: date-time }
+    TaskCompleteInput:
+      type: object
+      properties:
+        note: { type: string }
+        audioObjectPath: { type: string }
+
+    TranscribeAudioInput:
+      type: object
+      required: [audioBase64, mimeType]
+      properties:
+        audioBase64:
+          type: string
+          description: Áudio codificado em base64
+        mimeType:
+          type: string
+          description: Ex. audio/webm, audio/mp4, audio/wav
+    Transcription:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+
+    AudioUploadRequest:
+      type: object
+      required: [mimeType]
+      properties:
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+    AudioUploadUrl:
+      type: object
+      required: [uploadUrl, objectPath, publicUrl]
+      properties:
+        uploadUrl: { type: string }
+        objectPath: { type: string }
+        publicUrl: { type: string }
+
+    EmailSendInput:
+      type: object
+      required: [contactId, subject, body]
+      properties:
+        contactId: { type: integer }
+        taskId: { type: integer }
+        subject: { type: string, minLength: 1 }
+        body: { type: string, minLength: 1 }
+    WhatsappSendInput:
+      type: object
+      required: [contactId, body]
+      properties:
+        contactId: { type: integer }
+        taskId: { type: integer }
+        body: { type: string, minLength: 1 }
+    MessageLog:
+      type: object
+      required: [id, channel, status, recipient, body, createdAt]
+      properties:
+        id: { type: integer }
+        channel:
+          type: string
+          enum: [email, whatsapp]
+        status:
+          type: string
+          enum: [sent, failed]
+        recipient: { type: string }
+        subject: { type: ["string", "null"] }
+        body: { type: string }
+        errorMessage: { type: ["string", "null"] }
+        contact:
+          $ref: "#/components/schemas/ContactRef"
+        taskId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+    MessagingStatus:
+      type: object
+      required: [emailEnabled, whatsappEnabled]
+      properties:
+        emailEnabled: { type: boolean }
+        whatsappEnabled: { type: boolean }
+        emailFrom: { type: ["string", "null"] }
+        whatsappFrom: { type: ["string", "null"] }
+
+    OverviewSummary:
+      type: object
+      required: [openTasks, completedTasks, totalTasks, totalContacts, totalSubjects, completedToday, openByPriority, openBySubject]
+      properties:
+        openTasks: { type: integer }
+        completedTasks: { type: integer }
+        totalTasks: { type: integer }
+        totalContacts: { type: integer }
+        totalSubjects: { type: integer }
+        completedToday: { type: integer }
+        openByPriority:
+          type: array
+          items:
+            type: object
+            required: [priority, count]
+            properties:
+              priority:
+                type: string
+                enum: [low, normal, high]
+              count: { type: integer }
+        openBySubject:
+          type: array
+          items:
+            type: object
+            required: [subjectId, name, color, count]
+            properties:
+              subjectId: { type: integer }
+              name: { type: string }
+              color: { type: string }
+              count: { type: integer }
+    ActivityEntry:
+      type: object
+      required: [id, type, occurredAt, summary]
+      properties:
+        id: { type: string }
+        type:
+          type: string
+          enum: [task_created, task_completed, message_sent]
+        occurredAt: { type: string, format: date-time }
+        summary: { type: string }
+        taskId: { type: ["integer", "null"] }
+        taskTitle: { type: ["string", "null"] }
+        contactName: { type: ["string", "null"] }
+        channel:
+          type: ["string", "null"]
+          enum: [email, whatsapp, null]

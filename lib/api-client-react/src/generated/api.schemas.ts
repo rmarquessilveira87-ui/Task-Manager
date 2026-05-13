@@ -8,3 +8,358 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface Subject {
+  id: number;
+  name: string;
+  color: string;
+  taskCount: number;
+  openTaskCount: number;
+  createdAt: string;
+}
+
+export interface SubjectInput {
+  /** @minLength 1 */
+  name: string;
+  color?: string;
+}
+
+export interface SubjectUpdate {
+  /** @minLength 1 */
+  name?: string;
+  color?: string;
+}
+
+export interface Contact {
+  id: number;
+  name: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  whatsapp?: string | null;
+  /** @nullable */
+  role?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  taskCount?: number;
+  createdAt: string;
+}
+
+export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
+
+export const TaskStatus = {
+  open: "open",
+  completed: "completed",
+} as const;
+
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
+
+export const TaskPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const;
+
+export interface SubjectRef {
+  id: number;
+  name: string;
+  color: string;
+}
+
+export interface ContactRef {
+  id: number;
+  name: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  whatsapp?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+}
+
+export interface Task {
+  id: number;
+  title: string;
+  /** @nullable */
+  notes?: string | null;
+  status: TaskStatus;
+  priority?: TaskPriority;
+  /** @nullable */
+  dueAt?: string | null;
+  /** @nullable */
+  completedAt?: string | null;
+  subject: SubjectRef;
+  contacts: ContactRef[];
+  hasAudio: boolean;
+  /** @nullable */
+  audioUrl?: string | null;
+  /** @nullable */
+  completionNote?: string | null;
+  /** @nullable */
+  completionAudioUrl?: string | null;
+  createdAt: string;
+}
+
+export type MessageLogChannel =
+  (typeof MessageLogChannel)[keyof typeof MessageLogChannel];
+
+export const MessageLogChannel = {
+  email: "email",
+  whatsapp: "whatsapp",
+} as const;
+
+export type MessageLogStatus =
+  (typeof MessageLogStatus)[keyof typeof MessageLogStatus];
+
+export const MessageLogStatus = {
+  sent: "sent",
+  failed: "failed",
+} as const;
+
+export interface MessageLog {
+  id: number;
+  channel: MessageLogChannel;
+  status: MessageLogStatus;
+  recipient: string;
+  /** @nullable */
+  subject?: string | null;
+  body: string;
+  /** @nullable */
+  errorMessage?: string | null;
+  contact?: ContactRef;
+  /** @nullable */
+  taskId?: number | null;
+  createdAt: string;
+}
+
+export interface ContactDetail {
+  id: number;
+  name: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  whatsapp?: string | null;
+  /** @nullable */
+  role?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+  tasks: Task[];
+  recentMessages: MessageLog[];
+}
+
+export interface ContactInput {
+  /** @minLength 1 */
+  name: string;
+  email?: string;
+  whatsapp?: string;
+  role?: string;
+  avatarUrl?: string;
+  notes?: string;
+}
+
+export interface ContactUpdate {
+  /** @minLength 1 */
+  name?: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  whatsapp?: string | null;
+  /** @nullable */
+  role?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export type TaskDetail = Task & {
+  messages?: MessageLog[];
+};
+
+export type TaskInputPriority =
+  (typeof TaskInputPriority)[keyof typeof TaskInputPriority];
+
+export const TaskInputPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const;
+
+export interface TaskInput {
+  /** @minLength 1 */
+  title: string;
+  notes?: string;
+  subjectId: number;
+  contactIds?: number[];
+  priority?: TaskInputPriority;
+  dueAt?: string;
+  audioObjectPath?: string;
+}
+
+export type TaskUpdatePriority =
+  (typeof TaskUpdatePriority)[keyof typeof TaskUpdatePriority];
+
+export const TaskUpdatePriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const;
+
+export interface TaskUpdate {
+  /** @minLength 1 */
+  title?: string;
+  /** @nullable */
+  notes?: string | null;
+  subjectId?: number;
+  contactIds?: number[];
+  priority?: TaskUpdatePriority;
+  /** @nullable */
+  dueAt?: string | null;
+}
+
+export interface TaskCompleteInput {
+  note?: string;
+  audioObjectPath?: string;
+}
+
+export interface TranscribeAudioInput {
+  /** Áudio codificado em base64 */
+  audioBase64: string;
+  /** Ex. audio/webm, audio/mp4, audio/wav */
+  mimeType: string;
+}
+
+export interface Transcription {
+  text: string;
+}
+
+export interface AudioUploadRequest {
+  mimeType: string;
+  sizeBytes?: number;
+}
+
+export interface AudioUploadUrl {
+  uploadUrl: string;
+  objectPath: string;
+  publicUrl: string;
+}
+
+export interface EmailSendInput {
+  contactId: number;
+  taskId?: number;
+  /** @minLength 1 */
+  subject: string;
+  /** @minLength 1 */
+  body: string;
+}
+
+export interface WhatsappSendInput {
+  contactId: number;
+  taskId?: number;
+  /** @minLength 1 */
+  body: string;
+}
+
+export interface MessagingStatus {
+  emailEnabled: boolean;
+  whatsappEnabled: boolean;
+  /** @nullable */
+  emailFrom?: string | null;
+  /** @nullable */
+  whatsappFrom?: string | null;
+}
+
+export type OverviewSummaryOpenByPriorityItemPriority =
+  (typeof OverviewSummaryOpenByPriorityItemPriority)[keyof typeof OverviewSummaryOpenByPriorityItemPriority];
+
+export const OverviewSummaryOpenByPriorityItemPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const;
+
+export type OverviewSummaryOpenByPriorityItem = {
+  priority: OverviewSummaryOpenByPriorityItemPriority;
+  count: number;
+};
+
+export type OverviewSummaryOpenBySubjectItem = {
+  subjectId: number;
+  name: string;
+  color: string;
+  count: number;
+};
+
+export interface OverviewSummary {
+  openTasks: number;
+  completedTasks: number;
+  totalTasks: number;
+  totalContacts: number;
+  totalSubjects: number;
+  completedToday: number;
+  openByPriority: OverviewSummaryOpenByPriorityItem[];
+  openBySubject: OverviewSummaryOpenBySubjectItem[];
+}
+
+export type ActivityEntryType =
+  (typeof ActivityEntryType)[keyof typeof ActivityEntryType];
+
+export const ActivityEntryType = {
+  task_created: "task_created",
+  task_completed: "task_completed",
+  message_sent: "message_sent",
+} as const;
+
+/**
+ * @nullable
+ */
+export type ActivityEntryChannel =
+  | (typeof ActivityEntryChannel)[keyof typeof ActivityEntryChannel]
+  | null;
+
+export const ActivityEntryChannel = {
+  email: "email",
+  whatsapp: "whatsapp",
+} as const;
+
+export interface ActivityEntry {
+  id: string;
+  type: ActivityEntryType;
+  occurredAt: string;
+  summary: string;
+  /** @nullable */
+  taskId?: number | null;
+  /** @nullable */
+  taskTitle?: string | null;
+  /** @nullable */
+  contactName?: string | null;
+  /** @nullable */
+  channel?: ActivityEntryChannel;
+}
+
+export type ListTasksParams = {
+  status?: ListTasksStatus;
+  subjectId?: number;
+  contactId?: number;
+  search?: string;
+};
+
+export type ListTasksStatus =
+  (typeof ListTasksStatus)[keyof typeof ListTasksStatus];
+
+export const ListTasksStatus = {
+  open: "open",
+  completed: "completed",
+  all: "all",
+} as const;
+
+export type ListMessageLogsParams = {
+  contactId?: number;
+  taskId?: number;
+  limit?: number;
+};

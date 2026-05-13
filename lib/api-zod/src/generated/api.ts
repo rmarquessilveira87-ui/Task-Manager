@@ -8,9 +8,687 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Lista todos os assuntos
+ */
+export const ListSubjectsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  color: zod.string(),
+  taskCount: zod.number(),
+  openTaskCount: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+export const ListSubjectsResponse = zod.array(ListSubjectsResponseItem);
+
+export const CreateSubjectBody = zod.object({
+  name: zod.string().min(1),
+  color: zod.string().optional(),
+});
+
+export const UpdateSubjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateSubjectBody = zod.object({
+  name: zod.string().min(1).optional(),
+  color: zod.string().optional(),
+});
+
+export const UpdateSubjectResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  color: zod.string(),
+  taskCount: zod.number(),
+  openTaskCount: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+
+export const DeleteSubjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListContactsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  whatsapp: zod.string().nullish(),
+  role: zod.string().nullish(),
+  avatarUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  taskCount: zod.number().optional(),
+  createdAt: zod.coerce.date(),
+});
+export const ListContactsResponse = zod.array(ListContactsResponseItem);
+
+export const CreateContactBody = zod.object({
+  name: zod.string().min(1),
+  email: zod.string().optional(),
+  whatsapp: zod.string().optional(),
+  role: zod.string().optional(),
+  avatarUrl: zod.string().optional(),
+  notes: zod.string().optional(),
+});
+
+export const GetContactParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetContactResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  whatsapp: zod.string().nullish(),
+  role: zod.string().nullish(),
+  avatarUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  tasks: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      notes: zod.string().nullish(),
+      status: zod.enum(["open", "completed"]),
+      priority: zod.enum(["low", "normal", "high"]).optional(),
+      dueAt: zod.coerce.date().nullish(),
+      completedAt: zod.coerce.date().nullish(),
+      subject: zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        color: zod.string(),
+      }),
+      contacts: zod.array(
+        zod.object({
+          id: zod.number(),
+          name: zod.string(),
+          email: zod.string().nullish(),
+          whatsapp: zod.string().nullish(),
+          avatarUrl: zod.string().nullish(),
+        }),
+      ),
+      hasAudio: zod.boolean(),
+      audioUrl: zod.string().nullish(),
+      completionNote: zod.string().nullish(),
+      completionAudioUrl: zod.string().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  recentMessages: zod.array(
+    zod.object({
+      id: zod.number(),
+      channel: zod.enum(["email", "whatsapp"]),
+      status: zod.enum(["sent", "failed"]),
+      recipient: zod.string(),
+      subject: zod.string().nullish(),
+      body: zod.string(),
+      errorMessage: zod.string().nullish(),
+      contact: zod
+        .object({
+          id: zod.number(),
+          name: zod.string(),
+          email: zod.string().nullish(),
+          whatsapp: zod.string().nullish(),
+          avatarUrl: zod.string().nullish(),
+        })
+        .optional(),
+      taskId: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+export const UpdateContactParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateContactBody = zod.object({
+  name: zod.string().min(1).optional(),
+  email: zod.string().nullish(),
+  whatsapp: zod.string().nullish(),
+  role: zod.string().nullish(),
+  avatarUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+});
+
+export const UpdateContactResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  whatsapp: zod.string().nullish(),
+  role: zod.string().nullish(),
+  avatarUrl: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  taskCount: zod.number().optional(),
+  createdAt: zod.coerce.date(),
+});
+
+export const DeleteContactParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListTasksQueryParams = zod.object({
+  status: zod.enum(["open", "completed", "all"]).optional(),
+  subjectId: zod.coerce.number().optional(),
+  contactId: zod.coerce.number().optional(),
+  search: zod.coerce.string().optional(),
+});
+
+export const ListTasksResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  notes: zod.string().nullish(),
+  status: zod.enum(["open", "completed"]),
+  priority: zod.enum(["low", "normal", "high"]).optional(),
+  dueAt: zod.coerce.date().nullish(),
+  completedAt: zod.coerce.date().nullish(),
+  subject: zod.object({
+    id: zod.number(),
+    name: zod.string(),
+    color: zod.string(),
+  }),
+  contacts: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      email: zod.string().nullish(),
+      whatsapp: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+    }),
+  ),
+  hasAudio: zod.boolean(),
+  audioUrl: zod.string().nullish(),
+  completionNote: zod.string().nullish(),
+  completionAudioUrl: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListTasksResponse = zod.array(ListTasksResponseItem);
+
+export const CreateTaskBody = zod.object({
+  title: zod.string().min(1),
+  notes: zod.string().optional(),
+  subjectId: zod.number(),
+  contactIds: zod.array(zod.number()).optional(),
+  priority: zod.enum(["low", "normal", "high"]).optional(),
+  dueAt: zod.coerce.date().optional(),
+  audioObjectPath: zod.string().optional(),
+});
+
+export const GetTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetTaskResponse = zod
+  .object({
+    id: zod.number(),
+    title: zod.string(),
+    notes: zod.string().nullish(),
+    status: zod.enum(["open", "completed"]),
+    priority: zod.enum(["low", "normal", "high"]).optional(),
+    dueAt: zod.coerce.date().nullish(),
+    completedAt: zod.coerce.date().nullish(),
+    subject: zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      color: zod.string(),
+    }),
+    contacts: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        email: zod.string().nullish(),
+        whatsapp: zod.string().nullish(),
+        avatarUrl: zod.string().nullish(),
+      }),
+    ),
+    hasAudio: zod.boolean(),
+    audioUrl: zod.string().nullish(),
+    completionNote: zod.string().nullish(),
+    completionAudioUrl: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      messages: zod
+        .array(
+          zod.object({
+            id: zod.number(),
+            channel: zod.enum(["email", "whatsapp"]),
+            status: zod.enum(["sent", "failed"]),
+            recipient: zod.string(),
+            subject: zod.string().nullish(),
+            body: zod.string(),
+            errorMessage: zod.string().nullish(),
+            contact: zod
+              .object({
+                id: zod.number(),
+                name: zod.string(),
+                email: zod.string().nullish(),
+                whatsapp: zod.string().nullish(),
+                avatarUrl: zod.string().nullish(),
+              })
+              .optional(),
+            taskId: zod.number().nullish(),
+            createdAt: zod.coerce.date(),
+          }),
+        )
+        .optional(),
+    }),
+  );
+
+export const UpdateTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateTaskBody = zod.object({
+  title: zod.string().min(1).optional(),
+  notes: zod.string().nullish(),
+  subjectId: zod.number().optional(),
+  contactIds: zod.array(zod.number()).optional(),
+  priority: zod.enum(["low", "normal", "high"]).optional(),
+  dueAt: zod.coerce.date().nullish(),
+});
+
+export const UpdateTaskResponse = zod
+  .object({
+    id: zod.number(),
+    title: zod.string(),
+    notes: zod.string().nullish(),
+    status: zod.enum(["open", "completed"]),
+    priority: zod.enum(["low", "normal", "high"]).optional(),
+    dueAt: zod.coerce.date().nullish(),
+    completedAt: zod.coerce.date().nullish(),
+    subject: zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      color: zod.string(),
+    }),
+    contacts: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        email: zod.string().nullish(),
+        whatsapp: zod.string().nullish(),
+        avatarUrl: zod.string().nullish(),
+      }),
+    ),
+    hasAudio: zod.boolean(),
+    audioUrl: zod.string().nullish(),
+    completionNote: zod.string().nullish(),
+    completionAudioUrl: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      messages: zod
+        .array(
+          zod.object({
+            id: zod.number(),
+            channel: zod.enum(["email", "whatsapp"]),
+            status: zod.enum(["sent", "failed"]),
+            recipient: zod.string(),
+            subject: zod.string().nullish(),
+            body: zod.string(),
+            errorMessage: zod.string().nullish(),
+            contact: zod
+              .object({
+                id: zod.number(),
+                name: zod.string(),
+                email: zod.string().nullish(),
+                whatsapp: zod.string().nullish(),
+                avatarUrl: zod.string().nullish(),
+              })
+              .optional(),
+            taskId: zod.number().nullish(),
+            createdAt: zod.coerce.date(),
+          }),
+        )
+        .optional(),
+    }),
+  );
+
+export const DeleteTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Marca a tarefa como concluída, opcionalmente com uma nota de conclusão
+ */
+export const CompleteTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CompleteTaskBody = zod.object({
+  note: zod.string().optional(),
+  audioObjectPath: zod.string().optional(),
+});
+
+export const CompleteTaskResponse = zod
+  .object({
+    id: zod.number(),
+    title: zod.string(),
+    notes: zod.string().nullish(),
+    status: zod.enum(["open", "completed"]),
+    priority: zod.enum(["low", "normal", "high"]).optional(),
+    dueAt: zod.coerce.date().nullish(),
+    completedAt: zod.coerce.date().nullish(),
+    subject: zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      color: zod.string(),
+    }),
+    contacts: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        email: zod.string().nullish(),
+        whatsapp: zod.string().nullish(),
+        avatarUrl: zod.string().nullish(),
+      }),
+    ),
+    hasAudio: zod.boolean(),
+    audioUrl: zod.string().nullish(),
+    completionNote: zod.string().nullish(),
+    completionAudioUrl: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      messages: zod
+        .array(
+          zod.object({
+            id: zod.number(),
+            channel: zod.enum(["email", "whatsapp"]),
+            status: zod.enum(["sent", "failed"]),
+            recipient: zod.string(),
+            subject: zod.string().nullish(),
+            body: zod.string(),
+            errorMessage: zod.string().nullish(),
+            contact: zod
+              .object({
+                id: zod.number(),
+                name: zod.string(),
+                email: zod.string().nullish(),
+                whatsapp: zod.string().nullish(),
+                avatarUrl: zod.string().nullish(),
+              })
+              .optional(),
+            taskId: zod.number().nullish(),
+            createdAt: zod.coerce.date(),
+          }),
+        )
+        .optional(),
+    }),
+  );
+
+export const ReopenTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ReopenTaskResponse = zod
+  .object({
+    id: zod.number(),
+    title: zod.string(),
+    notes: zod.string().nullish(),
+    status: zod.enum(["open", "completed"]),
+    priority: zod.enum(["low", "normal", "high"]).optional(),
+    dueAt: zod.coerce.date().nullish(),
+    completedAt: zod.coerce.date().nullish(),
+    subject: zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      color: zod.string(),
+    }),
+    contacts: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        email: zod.string().nullish(),
+        whatsapp: zod.string().nullish(),
+        avatarUrl: zod.string().nullish(),
+      }),
+    ),
+    hasAudio: zod.boolean(),
+    audioUrl: zod.string().nullish(),
+    completionNote: zod.string().nullish(),
+    completionAudioUrl: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      messages: zod
+        .array(
+          zod.object({
+            id: zod.number(),
+            channel: zod.enum(["email", "whatsapp"]),
+            status: zod.enum(["sent", "failed"]),
+            recipient: zod.string(),
+            subject: zod.string().nullish(),
+            body: zod.string(),
+            errorMessage: zod.string().nullish(),
+            contact: zod
+              .object({
+                id: zod.number(),
+                name: zod.string(),
+                email: zod.string().nullish(),
+                whatsapp: zod.string().nullish(),
+                avatarUrl: zod.string().nullish(),
+              })
+              .optional(),
+            taskId: zod.number().nullish(),
+            createdAt: zod.coerce.date(),
+          }),
+        )
+        .optional(),
+    }),
+  );
+
+/**
+ * @summary Recebe um áudio e devolve a transcrição em português
+ */
+export const TranscribeAudioBody = zod.object({
+  audioBase64: zod.string().describe("Áudio codificado em base64"),
+  mimeType: zod.string().describe("Ex. audio\/webm, audio\/mp4, audio\/wav"),
+});
+
+export const TranscribeAudioResponse = zod.object({
+  text: zod.string(),
+});
+
+/**
+ * @summary Gera URL pré-assinada para upload de áudio direto ao Object Storage
+ */
+export const RequestAudioUploadUrlBody = zod.object({
+  mimeType: zod.string(),
+  sizeBytes: zod.number().optional(),
+});
+
+export const RequestAudioUploadUrlResponse = zod.object({
+  uploadUrl: zod.string(),
+  objectPath: zod.string(),
+  publicUrl: zod.string(),
+});
+
+/**
+ * @summary Envia um email para um contato a partir do app
+ */
+
+export const SendEmailBody = zod.object({
+  contactId: zod.number(),
+  taskId: zod.number().optional(),
+  subject: zod.string().min(1),
+  body: zod.string().min(1),
+});
+
+export const SendEmailResponse = zod.object({
+  id: zod.number(),
+  channel: zod.enum(["email", "whatsapp"]),
+  status: zod.enum(["sent", "failed"]),
+  recipient: zod.string(),
+  subject: zod.string().nullish(),
+  body: zod.string(),
+  errorMessage: zod.string().nullish(),
+  contact: zod
+    .object({
+      id: zod.number(),
+      name: zod.string(),
+      email: zod.string().nullish(),
+      whatsapp: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+    })
+    .optional(),
+  taskId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Envia uma mensagem de WhatsApp via Twilio
+ */
+
+export const SendWhatsappBody = zod.object({
+  contactId: zod.number(),
+  taskId: zod.number().optional(),
+  body: zod.string().min(1),
+});
+
+export const SendWhatsappResponse = zod.object({
+  id: zod.number(),
+  channel: zod.enum(["email", "whatsapp"]),
+  status: zod.enum(["sent", "failed"]),
+  recipient: zod.string(),
+  subject: zod.string().nullish(),
+  body: zod.string(),
+  errorMessage: zod.string().nullish(),
+  contact: zod
+    .object({
+      id: zod.number(),
+      name: zod.string(),
+      email: zod.string().nullish(),
+      whatsapp: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+    })
+    .optional(),
+  taskId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+
+export const ListMessageLogsQueryParams = zod.object({
+  contactId: zod.coerce.number().optional(),
+  taskId: zod.coerce.number().optional(),
+  limit: zod.coerce.number().optional(),
+});
+
+export const ListMessageLogsResponseItem = zod.object({
+  id: zod.number(),
+  channel: zod.enum(["email", "whatsapp"]),
+  status: zod.enum(["sent", "failed"]),
+  recipient: zod.string(),
+  subject: zod.string().nullish(),
+  body: zod.string(),
+  errorMessage: zod.string().nullish(),
+  contact: zod
+    .object({
+      id: zod.number(),
+      name: zod.string(),
+      email: zod.string().nullish(),
+      whatsapp: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+    })
+    .optional(),
+  taskId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListMessageLogsResponse = zod.array(ListMessageLogsResponseItem);
+
+/**
+ * @summary Indica se Email e WhatsApp estão configurados
+ */
+export const GetMessagingStatusResponse = zod.object({
+  emailEnabled: zod.boolean(),
+  whatsappEnabled: zod.boolean(),
+  emailFrom: zod.string().nullish(),
+  whatsappFrom: zod.string().nullish(),
+});
+
+/**
+ * @summary Painel inicial — totais por status, por assunto, etc
+ */
+export const GetOverviewSummaryResponse = zod.object({
+  openTasks: zod.number(),
+  completedTasks: zod.number(),
+  totalTasks: zod.number(),
+  totalContacts: zod.number(),
+  totalSubjects: zod.number(),
+  completedToday: zod.number(),
+  openByPriority: zod.array(
+    zod.object({
+      priority: zod.enum(["low", "normal", "high"]),
+      count: zod.number(),
+    }),
+  ),
+  openBySubject: zod.array(
+    zod.object({
+      subjectId: zod.number(),
+      name: zod.string(),
+      color: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Atividade recente (criações, conclusões, envios)
+ */
+export const GetRecentActivityResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.enum(["task_created", "task_completed", "message_sent"]),
+  occurredAt: zod.coerce.date(),
+  summary: zod.string(),
+  taskId: zod.number().nullish(),
+  taskTitle: zod.string().nullish(),
+  contactName: zod.string().nullish(),
+  channel: zod
+    .union([zod.literal("email"), zod.literal("whatsapp"), zod.literal(null)])
+    .nullish(),
+});
+export const GetRecentActivityResponse = zod.array(
+  GetRecentActivityResponseItem,
+);
+
+/**
+ * @summary Próximas tarefas em aberto (mais recentes primeiro)
+ */
+export const GetUpcomingTasksResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  notes: zod.string().nullish(),
+  status: zod.enum(["open", "completed"]),
+  priority: zod.enum(["low", "normal", "high"]).optional(),
+  dueAt: zod.coerce.date().nullish(),
+  completedAt: zod.coerce.date().nullish(),
+  subject: zod.object({
+    id: zod.number(),
+    name: zod.string(),
+    color: zod.string(),
+  }),
+  contacts: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      email: zod.string().nullish(),
+      whatsapp: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+    }),
+  ),
+  hasAudio: zod.boolean(),
+  audioUrl: zod.string().nullish(),
+  completionNote: zod.string().nullish(),
+  completionAudioUrl: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const GetUpcomingTasksResponse = zod.array(GetUpcomingTasksResponseItem);

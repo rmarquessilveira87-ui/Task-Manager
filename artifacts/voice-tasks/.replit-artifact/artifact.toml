@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Tarefas por Voz"
+version = "1.0.0"
+id = "artifacts/voice-tasks"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21130
+
+[services.development]
+run = "pnpm --filter @workspace/voice-tasks run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voice-tasks", "run", "build" ]
+publicDir = "artifacts/voice-tasks/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21130"
+BASE_PATH = "/"
