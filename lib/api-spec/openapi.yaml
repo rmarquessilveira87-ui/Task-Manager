@@ -347,6 +347,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/AudioUploadUrl"
 
+  /tasks/suggest:
+    post:
+      operationId: suggestTaskFields
+      tags: [tasks]
+      summary: Interpreta um texto livre e sugere campos para a tarefa (título, anotações, assunto, prioridade, vencimento, pessoas)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuggestTaskInput"
+      responses:
+        "200":
+          description: Sugestão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestTaskOutput"
+
   /messaging/send-email:
     post:
       operationId: sendEmail
@@ -629,6 +648,27 @@ components:
       properties:
         note: { type: string }
         audioObjectPath: { type: string }
+
+    SuggestTaskInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1 }
+    SuggestTaskOutput:
+      type: object
+      required: [title, notes, priority]
+      properties:
+        title: { type: string }
+        notes: { type: string }
+        subjectId: { type: ["integer", "null"] }
+        suggestedSubjectName: { type: ["string", "null"] }
+        priority:
+          type: string
+          enum: [low, normal, high]
+        dueAt: { type: ["string", "null"], format: date-time }
+        contactIds:
+          type: array
+          items: { type: integer }
 
     TranscribeAudioInput:
       type: object

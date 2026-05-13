@@ -17,10 +17,41 @@ import {
   CompleteTaskParams,
   ReopenTaskParams,
   ListTasksQueryParams,
+  SuggestTaskFieldsBody,
 } from "@workspace/api-zod";
 import { buildTasks, loadTaskDetail } from "../lib/taskLoader";
+import { suggestTaskFromText } from "../lib/suggestion";
 
 const router: IRouter = Router();
+
+router.post("/tasks/suggest", async (req, res): Promise<void> => {
+  const parsed = SuggestTaskFieldsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    const [subjects, contacts] = await Promise.all([
+      db
+        .select({ id: subjectsTable.id, name: subjectsTable.name })
+        .from(subjectsTable),
+      db
+        .select({ id: contactsTable.id, name: contactsTable.name })
+        .from(contactsTable),
+    ]);
+    const suggestion = await suggestTaskFromText(
+      parsed.data.text,
+      subjects,
+      contacts,
+    );
+    res.json(suggestion);
+  } catch (err) {
+    req.log.error({ err }, "Suggestion failed");
+    res
+      .status(500)
+      .json({ error: "Não foi possível interpretar o texto. Tente novamente." });
+  }
+});
 
 router.get("/tasks", async (req, res): Promise<void> => {
   const params = ListTasksQueryParams.safeParse(req.query);

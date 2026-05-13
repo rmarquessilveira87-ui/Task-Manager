@@ -32,11 +32,13 @@ import {
   useCreateTask,
   useListSubjects,
   useListContacts,
+  useSuggestTaskFields,
   getListTasksQueryKey,
   getGetOverviewSummaryQueryKey,
   getGetRecentActivityQueryKey,
   getGetUpcomingTasksQueryKey,
 } from "@workspace/api-client-react";
+import { Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,8 +74,12 @@ export function CreateTaskDialog({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createTask = useCreateTask();
+  const suggestTask = useSuggestTaskFields();
   const { data: subjects } = useListSubjects();
   const { data: contacts } = useListContacts();
+  const [suggestedSubjectName, setSuggestedSubjectName] = React.useState<
+    string | null
+  >(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -88,17 +94,43 @@ export function CreateTaskDialog({
   });
 
   useEffect(() => {
-    if (open) {
-      form.reset({
-        title: initialText ?? "",
-        notes: "",
-        subjectId: 0,
-        priority: "normal",
-        dueAt: "",
-        contactIds: [],
+    if (!open) return;
+    form.reset({
+      title: initialText ?? "",
+      notes: "",
+      subjectId: 0,
+      priority: "normal",
+      dueAt: "",
+      contactIds: [],
+    });
+    setSuggestedSubjectName(null);
+    const text = (initialText ?? "").trim();
+    if (!text) return;
+    let cancelled = false;
+    suggestTask
+      .mutateAsync({ data: { text } })
+      .then((s) => {
+        if (cancelled) return;
+        form.reset({
+          title: s.title || text.slice(0, 80),
+          notes: s.notes ?? "",
+          subjectId: s.subjectId ?? 0,
+          priority: s.priority ?? "normal",
+          dueAt: s.dueAt
+            ? new Date(s.dueAt).toISOString().slice(0, 10)
+            : "",
+          contactIds: s.contactIds ?? [],
+        });
+        setSuggestedSubjectName(s.suggestedSubjectName ?? null);
+      })
+      .catch(() => {
+        // keep raw text in title; user can edit manually
       });
-    }
-  }, [open, initialText, form]);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialText]);
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -140,9 +172,11 @@ export function CreateTaskDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Nova tarefa</DialogTitle>
-          {audioUrl && (
+          {(audioUrl || suggestTask.isPending) && (
             <DialogDescription>
-              Áudio gravado anexado. Você pode revisar a transcrição abaixo.
+              {suggestTask.isPending
+                ? "Interpretando o texto e sugerindo campos..."
+                : "Áudio gravado anexado. Você pode revisar a transcrição abaixo."}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -204,6 +238,12 @@ export function CreateTaskDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  {suggestedSubjectName && !field.value ? (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      Sugestão de novo assunto: "{suggestedSubjectName}"
+                    </p>
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}

@@ -34,6 +34,8 @@ import type {
   Subject,
   SubjectInput,
   SubjectUpdate,
+  SuggestTaskInput,
+  SuggestTaskOutput,
   Task,
   TaskCompleteInput,
   TaskDetail,
@@ -1560,6 +1562,92 @@ export const useRequestAudioUploadUrl = <
   TContext
 > => {
   return useMutation(getRequestAudioUploadUrlMutationOptions(options));
+};
+
+/**
+ * @summary Interpreta um texto livre e sugere campos para a tarefa (título, anotações, assunto, prioridade, vencimento, pessoas)
+ */
+export const getSuggestTaskFieldsUrl = () => {
+  return `/api/tasks/suggest`;
+};
+
+export const suggestTaskFields = async (
+  suggestTaskInput: SuggestTaskInput,
+  options?: RequestInit,
+): Promise<SuggestTaskOutput> => {
+  return customFetch<SuggestTaskOutput>(getSuggestTaskFieldsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(suggestTaskInput),
+  });
+};
+
+export const getSuggestTaskFieldsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof suggestTaskFields>>,
+    TError,
+    { data: BodyType<SuggestTaskInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof suggestTaskFields>>,
+  TError,
+  { data: BodyType<SuggestTaskInput> },
+  TContext
+> => {
+  const mutationKey = ["suggestTaskFields"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof suggestTaskFields>>,
+    { data: BodyType<SuggestTaskInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return suggestTaskFields(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SuggestTaskFieldsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof suggestTaskFields>>
+>;
+export type SuggestTaskFieldsMutationBody = BodyType<SuggestTaskInput>;
+export type SuggestTaskFieldsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Interpreta um texto livre e sugere campos para a tarefa (título, anotações, assunto, prioridade, vencimento, pessoas)
+ */
+export const useSuggestTaskFields = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof suggestTaskFields>>,
+    TError,
+    { data: BodyType<SuggestTaskInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof suggestTaskFields>>,
+  TError,
+  { data: BodyType<SuggestTaskInput> },
+  TContext
+> => {
+  return useMutation(getSuggestTaskFieldsMutationOptions(options));
 };
 
 /**

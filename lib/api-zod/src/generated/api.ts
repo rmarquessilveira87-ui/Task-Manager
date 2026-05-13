@@ -515,6 +515,24 @@ export const RequestAudioUploadUrlResponse = zod.object({
 });
 
 /**
+ * @summary Interpreta um texto livre e sugere campos para a tarefa (título, anotações, assunto, prioridade, vencimento, pessoas)
+ */
+
+export const SuggestTaskFieldsBody = zod.object({
+  text: zod.string().min(1),
+});
+
+export const SuggestTaskFieldsResponse = zod.object({
+  title: zod.string(),
+  notes: zod.string(),
+  subjectId: zod.number().nullish(),
+  suggestedSubjectName: zod.string().nullish(),
+  priority: zod.enum(["low", "normal", "high"]),
+  dueAt: zod.coerce.date().nullish(),
+  contactIds: zod.array(zod.number()).optional(),
+});
+
+/**
  * @summary Envia um email para um contato a partir do app
  */
 

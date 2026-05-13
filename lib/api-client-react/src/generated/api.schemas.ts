@@ -227,6 +227,33 @@ export interface TaskCompleteInput {
   audioObjectPath?: string;
 }
 
+export interface SuggestTaskInput {
+  /** @minLength 1 */
+  text: string;
+}
+
+export type SuggestTaskOutputPriority =
+  (typeof SuggestTaskOutputPriority)[keyof typeof SuggestTaskOutputPriority];
+
+export const SuggestTaskOutputPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const;
+
+export interface SuggestTaskOutput {
+  title: string;
+  notes: string;
+  /** @nullable */
+  subjectId?: number | null;
+  /** @nullable */
+  suggestedSubjectName?: string | null;
+  priority: SuggestTaskOutputPriority;
+  /** @nullable */
+  dueAt?: string | null;
+  contactIds?: number[];
+}
+
 export interface TranscribeAudioInput {
   /** Áudio codificado em base64 */
   audioBase64: string;
