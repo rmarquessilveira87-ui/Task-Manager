@@ -95,8 +95,9 @@ export function CreateTaskDialog({
 
   useEffect(() => {
     if (!open) return;
+    const text = (initialText ?? "").trim();
     form.reset({
-      title: initialText ?? "",
+      title: text.slice(0, 80),
       notes: "",
       subjectId: 0,
       priority: "normal",
@@ -104,30 +105,28 @@ export function CreateTaskDialog({
       contactIds: [],
     });
     setSuggestedSubjectName(null);
-    const text = (initialText ?? "").trim();
     if (!text) return;
     let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      cancelled = true;
+    }, 8000);
     suggestTask
       .mutateAsync({ data: { text } })
       .then((s) => {
         if (cancelled) return;
-        form.reset({
-          title: s.title || text.slice(0, 80),
-          notes: s.notes ?? "",
-          subjectId: s.subjectId ?? 0,
-          priority: s.priority ?? "normal",
-          dueAt: s.dueAt
-            ? new Date(s.dueAt).toISOString().slice(0, 10)
-            : "",
-          contactIds: s.contactIds ?? [],
-        });
-        setSuggestedSubjectName(s.suggestedSubjectName ?? null);
+        form.setValue("title", s.title || text.slice(0, 80));
+        form.setValue("notes", s.notes ?? "");
+        form.setValue("priority", s.priority ?? "normal");
       })
       .catch(() => {
-        // keep raw text in title; user can edit manually
+        // silent: keep raw text as title
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialText]);
@@ -175,7 +174,7 @@ export function CreateTaskDialog({
           {(audioUrl || suggestTask.isPending) && (
             <DialogDescription>
               {suggestTask.isPending
-                ? "Interpretando o texto e sugerindo campos..."
+                ? "Interpretando o texto..."
                 : "Áudio gravado anexado. Você pode revisar a transcrição abaixo."}
             </DialogDescription>
           )}
@@ -281,7 +280,7 @@ export function CreateTaskDialog({
                 name="dueAt"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Vencimento</FormLabel>
+                    <FormLabel>Data</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>

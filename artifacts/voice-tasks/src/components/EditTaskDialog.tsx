@@ -218,7 +218,7 @@ export function EditTaskDialog({ open, onOpenChange, task }: Props) {
                 name="dueAt"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Vencimento</FormLabel>
+                    <FormLabel>Data</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
