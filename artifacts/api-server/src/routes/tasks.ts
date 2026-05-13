@@ -142,13 +142,23 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
   const params = UpdateTaskParams.safeParse(req.params);
   const body = UpdateTaskBody.safeParse(req.body);
   if (!params.success || !body.success) {
-    res.status(400).json({ error: "Invalid request" });
+    res.status(400).json({ error: "Requisição inválida" });
     return;
   }
   const update: Record<string, unknown> = {};
   if (body.data.title !== undefined) update.title = body.data.title;
   if (body.data.notes !== undefined) update.notes = body.data.notes;
-  if (body.data.subjectId !== undefined) update.subjectId = body.data.subjectId;
+  if (body.data.subjectId !== undefined) {
+    const subj = await db
+      .select({ id: subjectsTable.id })
+      .from(subjectsTable)
+      .where(eq(subjectsTable.id, body.data.subjectId));
+    if (subj.length === 0) {
+      res.status(400).json({ error: "Assunto não encontrado." });
+      return;
+    }
+    update.subjectId = body.data.subjectId;
+  }
   if (body.data.priority !== undefined) update.priority = body.data.priority;
   if (body.data.dueAt !== undefined) {
     update.dueAt = body.data.dueAt ? new Date(body.data.dueAt) : null;
@@ -216,7 +226,7 @@ router.post("/tasks/:id/complete", async (req, res): Promise<void> => {
   const params = CompleteTaskParams.safeParse(req.params);
   const body = CompleteTaskBody.safeParse(req.body ?? {});
   if (!params.success || !body.success) {
-    res.status(400).json({ error: "Invalid request" });
+    res.status(400).json({ error: "Requisição inválida" });
     return;
   }
   const [updated] = await db

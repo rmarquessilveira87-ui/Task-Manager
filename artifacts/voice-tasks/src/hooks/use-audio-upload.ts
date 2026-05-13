@@ -44,23 +44,22 @@ export function useAudioCapture() {
         let audioObjectPath: string | null = null;
         let audioUrl: string | null = null;
         if (opts.persist) {
-          try {
-            const upload = await requestAudioUploadUrl({
-              mimeType,
-              sizeBytes: blob.size,
-            });
-            const putRes = await fetch(upload.uploadUrl, {
-              method: "PUT",
-              headers: { "Content-Type": mimeType },
-              body: blob,
-            });
-            if (putRes.ok) {
-              audioObjectPath = upload.objectPath;
-              audioUrl = upload.publicUrl;
-            }
-          } catch (uploadErr) {
-            console.warn("Áudio não persistido:", uploadErr);
+          const upload = await requestAudioUploadUrl({
+            mimeType,
+            sizeBytes: blob.size,
+          });
+          const putRes = await fetch(upload.uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": mimeType },
+            body: blob,
+          });
+          if (!putRes.ok) {
+            throw new Error(
+              `Falha ao salvar o áudio (status ${putRes.status}).`,
+            );
           }
+          audioObjectPath = upload.objectPath;
+          audioUrl = upload.publicUrl;
         }
         return { text: transcription.text, audioObjectPath, audioUrl };
       } catch (err) {

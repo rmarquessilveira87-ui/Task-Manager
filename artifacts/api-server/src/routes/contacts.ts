@@ -118,7 +118,7 @@ router.patch("/contacts/:id", async (req, res): Promise<void> => {
   const params = UpdateContactParams.safeParse(req.params);
   const body = UpdateContactBody.safeParse(req.body);
   if (!params.success || !body.success) {
-    res.status(400).json({ error: "Invalid request" });
+    res.status(400).json({ error: "Requisição inválida" });
     return;
   }
   const update: Record<string, unknown> = {};
